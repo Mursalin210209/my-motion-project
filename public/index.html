@@ -1,0 +1,499 @@
+<!doctype>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remotion Scene Builder</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, Arial, sans-serif; }
+      body { margin: 0; min-height: 100vh; color: #ecfdf5; background: radial-gradient(1200px 600px at 50% -100px, #0f6b47 0%, transparent 70%), #04160f; background-color: #04160f; }
+      main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
+      h1 { margin: 0 0 6px; font-size: clamp(28px, 4vw, 40px); letter-spacing: -0.02em; background: linear-gradient(90deg, #6ee7b7, #a3e635); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      h2 { margin: 0 0 8px; color: #6ee7b7; font-size: 20px; }
+      .sub { color: #a7d7c1; margin: 0 0 24px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .card { border: 1px solid #1d6b4b; border-radius: 16px; background: linear-gradient(160deg, #0b2e20, #072117); padding: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
+      label { display: block; margin: 12px 0 6px; font-weight: 700; color: #bbf7d0; }
+      input, textarea, select, button { width: 100%; box-sizing: border-box; border-radius: 10px; font-family: inherit; }
+      input, textarea, select { border: 1px solid #23805a; background: #03130c; color: #ecfdf5; padding: 10px; transition: border-color .2s, box-shadow .2s; }
+      input:focus, textarea:focus, select:focus { outline: none; border-color: #34d399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .25); }
+      input::file-selector-button { border: 0; border-radius: 8px; background: #10b981; color: #022c1c; font-weight: 800; padding: 7px 14px; margin-right: 12px; cursor: pointer; }
+      optgroup { background: #06241a; color: #86efac; }
+      option { background: #03130c; color: #ecfdf5; }
+      textarea { min-height: 180px; font-family: Consolas, monospace; font-size: 12px; resize: vertical; }
+      textarea::placeholder { color: #5f9a80; }
+      button { border: 0; background: linear-gradient(90deg, #10b981, #84cc16); color: #022c1c; font-weight: 800; padding: 14px; margin-top: 18px; cursor: pointer; box-shadow: 0 6px 18px rgba(16, 185, 129, .3); transition: transform .15s, filter .15s; }
+      button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+      button:focus-visible { outline: 3px solid #d9f99d; outline-offset: 2px; }
+      button:disabled { opacity: .55; cursor: wait; }
+      #srtText { min-height: 260px; }
+      #scenes { margin-top: 16px; }
+      .scene { margin-bottom: 16px; border-left: 5px solid #10b981; }
+      .scene textarea { min-height: 220px; }
+      .scene-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .scene-cue { min-height: 44px; margin: 12px 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed #2f9e70; background: #052017; color: #d1fae5; white-space: pre-wrap; }
+      .scene .copy-scene-prompt { margin-top: 8px; }
+      #status { white-space: pre-wrap; border: 1px solid #1d6b4b; border-radius: 12px; margin-top: 16px; padding: 14px; background: #072117; color: #a7f3d0; min-height: 24px; }
+      #videoRatio { color: #86cfae; margin: 8px 0 0; }
+      video { width: 100%; max-height: 620px; margin-top: 16px; border-radius: 16px; border: 2px solid #10b981; background: black; box-sizing: border-box; }
+      @media (max-width: 800px) { .grid, .scene-options { grid-template-columns: 1fr; } }
+      .scene-options { grid-template-columns: 1fr 1fr; }
+      .scene-options select { display: none; }
+      .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+      .choice-group { width: 100%; margin-top: 8px; font-size: 12px; font-weight: 700; color: #86cfae; }
+      .choices button { width: auto; margin: 0; padding: 9px 14px; font-size: 13px; font-weight: 600; border: 1px solid #23805a; background: #03130c; color: #d1fae5; box-shadow: none; }
+      .choices button[aria-pressed="true"] { border-color: #a3e635; background: linear-gradient(90deg, #10b981, #84cc16); color: #022c1c; font-weight: 800; }
+      .choices button[data-value="glassmorphism"] { background: linear-gradient(135deg, #cfe8ff, #9fb4d9); color: #111827; }
+      .choices button[data-value="cinematic"] { background: linear-gradient(135deg, #1e1b4b, #b45309); color: #ffffff; }
+      .choices button[data-value="neumorphism"] { background: #d6dde6; color: #111827; }
+      .choices button[data-value="neon"] { background: linear-gradient(135deg, #111111, #111111); color: #39ff14; }
+      .choices button[data-value="editorial"] { background: #f5f0e6; color: #111827; }
+      .choices button[data-value="clear-subtitle"] { background: #ffffff; color: #111827; }
+      .choices button[data-value="clear-glass"] { background: linear-gradient(135deg, #e0f7ff, #b6e3f4); color: #111827; }
+      .choices button[data-value="clear-outline"] { background: #facc15; color: #111827; }
+      .choices button[data-value="clear-highlight"] { background: #22c55e; color: #111827; }
+      .choices button[data-value="clear-corner"] { background: #e5e7eb; color: #111827; }
+      .choices button[data-value="emerald"] { background: #047857; color: #ffffff; }
+      .choices button[data-value="mint"] { background: #a7f3d0; color: #064e3b; }
+      .choices button[data-value="lime"] { background: #a3e635; color: #111827; }
+      .choices button[data-value="ocean"] { background: #0369a1; color: #ffffff; }
+      .choices button[data-value="sky"] { background: #38bdf8; color: #0c2a4a; }
+      .choices button[data-value="cyber-cyan"] { background: #06b6d4; color: #111827; }
+      .choices button[data-value="royal-purple"] { background: #6d28d9; color: #ffffff; }
+      .choices button[data-value="pink-candy"] { background: #ec4899; color: #111827; }
+      .choices button[data-value="aurora"] { background: linear-gradient(135deg, #5eead4, #f0abfc); color: #111827; }
+      .choices button[data-value="sunset"] { background: linear-gradient(135deg, #f97316, #fb7185); color: #111827; }
+      .choices button[data-value="ruby"] { background: #dc2626; color: #ffffff; }
+      .choices button[data-value="gold"] { background: #d4af37; color: #111827; }
+      .choices button[data-value="pure-white"] { background: #ffffff; color: #111827; }
+      .choices button[data-value="mono"] { background: #000000; color: #ffffff; border: 2px solid #ffffff; }
+      .choices button[data-value][aria-pressed="true"] { outline: 3px solid #fff; outline-offset: 2px; }
+      .choices button[aria-pressed="true"]::before { content: "✓ "; }
+      .choices { gap: 6px; }
+      .choices button { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+      .choices button.swatch { width: 26px; height: 26px; padding: 0; border-radius: 50%; }
+      .choices button.swatch[aria-pressed="true"] { outline-width: 2px; }
+      .choices button.swatch[aria-pressed="true"]::before { content: "✓"; text-shadow: 0 0 3px #000, 0 0 3px #000; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Remotion Scene Builder</h1>
+      <p class="sub">Upload a video and subtitles, set footage, visual style, clear-video treatment, and colour for each part, then copy its prompt and render.</p>
+      <div class="grid">
+        <section class="card">
+          <label for="video">Video file</label>
+          <input id="video" type="file" accept="video/*">
+          <p id="videoRatio" aria-live="polite">Choose a video to detect its aspect ratio.</p>
+          <label for="sceneCount">Number of scenes</label>
+          <input id="sceneCount" type="number" min="1" max="50" step="1" value="5" list="sceneCountSuggestions">
+          <datalist id="sceneCountSuggestions">
+            <option value="4"><option value="5"><option value="6"><option value="7"><option value="8">
+          </datalist>
+          <p id="sceneCountHint" class="sub">Recommended: 4–8 scenes. Subtitle cues are grouped across scenes; you can choose up to 50.</p>
+        </section>
+        <section class="card">
+          <label for="srtFile">SRT file (optional)</label>
+          <input id="srtFile" type="file" accept=".srt,text/plain">
+          <label for="srtText">Or paste SRT text</label>
+          <textarea id="srtText" placeholder="1&#10;00:00:00,000 --> 00:00:02,000&#10;Subtitle text"></textarea>
+        </section>
+      </div>
+      <div id="scenes"></div>
+      <button id="renderButton">Render video</button>
+      <div id="status">Waiting.</div>
+      <video id="preview" controls style="display:none"></video>
+    </main>
+    <script>
+      const sceneCount = document.getElementById('sceneCount');
+      const scenes = document.getElementById('scenes');
+      const srtFile = document.getElementById('srtFile');
+      const srtText = document.getElementById('srtText');
+      const renderButton = document.getElementById('renderButton');
+      const status = document.getElementById('status');
+      const preview = document.getElementById('preview');
+      const videoInput = document.getElementById('video');
+      const videoRatio = document.getElementById('videoRatio');
+      let masterPrompt;
+
+      function parseSrtCues(text) {
+        return text.replace(/\r/g, '').trim().split(/\n\s*\n/).flatMap((block) => {
+          const lines = block.split('\n').filter(Boolean);
+          const timingIndex = lines.findIndex((line) => line.includes('-->'));
+          if (timingIndex < 0) return [];
+          const timing = lines[timingIndex].split('-->').map((value) => value.trim().split(/\s+/)[0]);
+          const subtitle = lines.slice(timingIndex + 1).join(' ').replace(/<[^>]*>/g, '').trim();
+          return subtitle ? [{start: timing[0], end: timing[1], text: subtitle}] : [];
+        });
+      }
+
+      function timestampToSeconds(timestamp) {
+        const [hours, minutes, seconds] = timestamp.replace(',', '.').split(':').map(Number);
+        return hours * 3600 + minutes * 60 + seconds;
+      }
+
+      function getCueGroups(cues, count) {
+        if (!Number.isInteger(count) || count < 1 || count > 50) return [];
+        const groups = Array.from({length: count}, () => []);
+        if (!cues.length) return groups;
+
+        const chunkSize = Math.ceil(cues.length / count);
+        if (chunkSize * (count - 1) < cues.length) {
+          for (let index = 0; index < count - 1; index += 1) {
+            groups[index] = cues.slice(index * chunkSize, (index + 1) * chunkSize);
+          }
+          groups[count - 1] = cues.slice((count - 1) * chunkSize);
+          return groups;
+        }
+
+        const baseSize = Math.floor(cues.length / count);
+        const largerGroups = cues.length % count;
+        let cueIndex = 0;
+        for (let index = 0; index < count; index += 1) {
+          const groupSize = baseSize + (index < largerGroups ? 1 : 0);
+          groups[index] = cues.slice(cueIndex, cueIndex + groupSize);
+          cueIndex += groupSize;
+        }
+        return groups;
+      }
+
+      function updateSceneCues() {
+        const cues = parseSrtCues(srtText.value);
+        const count = Number(sceneCount.value);
+        const groups = getCueGroups(cues, count);
+        const countHint = document.getElementById('sceneCountHint');
+        if (cues.length && groups.length) {
+          let assigned = 0;
+          const ranges = groups.flatMap((group, index) => {
+            if (!group.length) return [];
+            const start = assigned + 1;
+            assigned += group.length;
+            return [`Part ${index + 1}: ${start}-${assigned}`];
+          });
+          const warning = cues.length < count
+            ? ` ${count - cues.length} scene${count - cues.length === 1 ? '' : 's'} will have no subtitle cues.`
+            : '';
+          countHint.textContent = `Recommended: 4–8 scenes. ${cues.length} cues across ${count} scenes: ${ranges.join(', ')}.${warning}`;
+        } else {
+          countHint.textContent = 'Recommended: 4–8 scenes. Subtitle cues are grouped across scenes; you can choose up to 50.';
+        }
+        scenes.querySelectorAll('.scene-cue').forEach((cueElement, index) => {
+          const group = groups[index] || [];
+          if (!group.length) {
+            cueElement.textContent = `No subtitles assigned to Part ${index + 1}. Choose fewer scenes or add more SRT cues.`;
+            return;
+          }
+          const firstCueIndex = groups.slice(0, index).reduce((total, previous) => total + previous.length, 0);
+          const lastCueIndex = firstCueIndex + group.length;
+          const cuesText = group.map((cue, cueIndex) =>
+            `${firstCueIndex + cueIndex + 1}. ${cue.start} --> ${cue.end}\n${cue.text}`,
+          ).join('\n\n');
+          cueElement.textContent = `Subtitles ${firstCueIndex + 1}-${lastCueIndex} of ${cues.length} (${group.length} cues)\n\n${cuesText}`;
+        });
+      }
+
+      let videoSelection = 0;
+      let videoMetadataPromise = Promise.resolve(null);
+      videoInput.addEventListener('change', () => {
+        const selection = ++videoSelection;
+        const file = videoInput.files[0];
+        if (!file) {
+          videoRatio.textContent = 'Choose a video to detect its aspect ratio.';
+          videoMetadataPromise = Promise.resolve(null);
+          return;
+        }
+
+        videoRatio.textContent = 'Detecting video aspect ratio...';
+        const probe = document.createElement('video');
+        const objectUrl = URL.createObjectURL(file);
+        const cleanUp = () => {
+          probe.removeAttribute('src');
+          URL.revokeObjectURL(objectUrl);
+        };
+        videoMetadataPromise = new Promise((resolve) => {
+          probe.addEventListener('loadedmetadata', () => {
+            const {videoWidth: width, videoHeight: height} = probe;
+            if (selection === videoSelection && width > 0 && height > 0) {
+              const ratio = width / height;
+              const commonRatios = [
+                [16 / 9, '16:9'], [9 / 16, '9:16'], [4 / 3, '4:3'],
+                [3 / 4, '3:4'], [1, '1:1'], [21 / 9, '21:9'],
+              ];
+              const namedRatio = commonRatios.find(([value]) => Math.abs(ratio - value) < 0.02)?.[1];
+              videoRatio.textContent = `${namedRatio || `${width}:${height}`} (${width} × ${height})`;
+              resolve({width, height});
+            } else {
+              if (selection === videoSelection) videoRatio.textContent = 'Could not read the selected video dimensions.';
+              resolve(null);
+            }
+            cleanUp();
+          }, {once: true});
+          probe.addEventListener('error', () => {
+            if (selection === videoSelection) videoRatio.textContent = 'Could not read the selected video dimensions.';
+            cleanUp();
+            resolve(null);
+          }, {once: true});
+        });
+        probe.preload = 'metadata';
+        probe.src = objectUrl;
+      });
+
+      function createSceneInputs() {
+        const count = Number(sceneCount.value);
+        if (!Number.isInteger(count) || count < 1 || count > 50) {
+          scenes.innerHTML = '';
+          return;
+        }
+        scenes.innerHTML = '';
+        for (let index = 1; index <= count; index += 1) {
+          const card = document.createElement('section');
+          card.className = 'card scene';
+          card.innerHTML = `
+            <h2>Part ${index}</h2>
+            <div class="scene-options">
+              <div>
+                <label for="footage${index}">Footage</label>
+                <select id="footage${index}" class="footage-mode">
+                  <option value="animated">Without original video</option>
+                  <option value="video">Original video background</option>
+                </select>
+              </div>
+              <div>
+                <label for="style${index}">Visual style</label>
+                <select id="style${index}" class="visual-style">
+                  <option value="glassmorphism">Glassmorphism</option>
+                  <option value="cinematic">Cinematic infographic</option>
+                  <option value="neumorphism">Neumorphism</option>
+                  <option value="neon">Neon accents</option>
+                  <option value="editorial">Minimal editorial</option>
+                </select>
+              </div>
+              <div>
+                <label for="clearVideo${index}">Clear video (bright, no dark layer)</label>
+                <select id="clearVideo${index}" class="clear-video-style">
+                  <option value="off">Off — follow visual style</option>
+                  <option value="clear-subtitle">Clean subtitle only</option>
+                  <option value="clear-glass">Clear glass lower third</option>
+                  <option value="clear-outline">Bold outline captions</option>
+                  <option value="clear-highlight">Word highlight captions</option>
+                  <option value="clear-corner">Corner info cards</option>
+                </select>
+              </div>
+              <div>
+                <label for="colour${index}">Colour</label>
+                <select id="colour${index}" class="colour-palette">
+                  <option value="auto">Auto — use visual style palette</option>
+                  <option value="emerald">Emerald premium</option>
+                  <option value="mint">Fresh mint</option>
+                  <option value="lime">Lime pop</option>
+                  <option value="ocean">Ocean blue</option>
+                  <option value="sky">Sky light</option>
+                  <option value="cyber-cyan">Cyber cyan</option>
+                  <option value="royal-purple">Royal purple</option>
+                  <option value="pink-candy">Pink candy</option>
+                  <option value="aurora">Aurora gradient</option>
+                  <option value="sunset">Sunset orange</option>
+                  <option value="ruby">Ruby red news</option>
+                  <option value="gold">Luxury gold</option>
+                  <option value="pure-white">Pure white</option>
+                  <option value="mono">Monochrome bold</option>
+                </select>
+              </div>
+            </div>
+            <label>Part ${index} subtitles</label>
+            <div class="scene-cue" aria-live="polite"></div>
+            <button type="button" class="copy-scene-prompt" data-part="${index}">Copy prompt</button>
+            <label for="scene${index}">Part ${index} TSX code</label>
+            <textarea id="scene${index}" name="scene${index}" placeholder="export const PART${index}_DURATION = 3 * 30;&#10;&#10;export const Part${index}: React.FC = () => (&#10;  <div>Scene ${index}</div>&#10;);"></textarea>`;
+          scenes.appendChild(card);
+        }
+        updateSceneCues();
+      }
+      createSceneInputs();
+      sceneCount.addEventListener('change', createSceneInputs);
+      srtFile.addEventListener('change', async () => {
+        if (srtFile.files[0]) {
+          srtText.value = await srtFile.files[0].text();
+          updateSceneCues();
+        }
+      });
+      srtText.addEventListener('input', updateSceneCues);
+
+      const clearVideoRules = 'When original footage is selected, preserve it at full brightness and natural color. Do not add a full-frame overlay, dark gradient, vignette, tint, backdrop blur, CSS filter, or reduced opacity over it. Use AbsoluteFill instead of SceneBackground, and keep panels, shadows, and color effects limited to text or small graphics.';
+      const styleInstructions = {
+        glassmorphism: 'Use translucent frosted-glass panels, subtle blur, fine luminous borders, and layered depth.',
+        cinematic: 'Use a dark cinematic gradient, restrained glow accents, dramatic lighting, and polished infographic composition.',
+        neumorphism: 'Use soft, low-contrast extruded surfaces with carefully balanced inset and outset shadows; keep all text highly readable.',
+        neon: 'Use a dark base with crisp neon linework, glowing accents, and energetic but legible motion graphics.',
+        editorial: 'Use a clean editorial layout with generous negative space, strong modern typography, restrained color, and simple graphic shapes.',
+      };
+
+      const clearVideoInstructions = {
+        off: 'Do not apply a separate clear-video treatment; follow the selected visual style.',
+        'clear-subtitle': `Show only large white subtitles with a thin black outline near the bottom, using a gentle fade and rise. Avoid panels and extra graphics over the footage. ${clearVideoRules}`,
+        'clear-glass': `Use one small, lightly frosted lower-third panel with a fine white border; keep any blur inside the panel. ${clearVideoRules}`,
+        'clear-outline': `Use bold white subtitles with a thick black outline, highlight key words in yellow #FACC15, and animate them with a quick pop-in. ${clearVideoRules}`,
+        'clear-highlight': `Highlight subtitle words in sequence with a solid green #22C55E marker; keep inactive words readable with a dark outline. ${clearVideoRules}`,
+        'clear-corner': `Use small, solid-white rounded info cards in the upper corners and a compact subtitle card near the bottom. ${clearVideoRules}`,
+      };
+
+      const colourInstructions = {
+        auto: 'Use the palette that best fits the selected visual style.',
+        emerald: 'Use emerald #10B981 and deep green #064E3B with white text and fine gold accents.',
+        mint: 'Use mint #A7F3D0 with dark green #064E3B text and soft rounded shapes.',
+        lime: 'Use lime #A3E635 with near-black text and energetic accent details.',
+        ocean: 'Use ocean blue #0369A1 and aqua #22D3EE with white text.',
+        sky: 'Use sky blue #38BDF8 accents with navy text and an airy feel.',
+        'cyber-cyan': 'Use cyan #06B6D4 accents and crisp technical linework.',
+        'royal-purple': 'Use royal purple #6D28D9 and lavender #C4B5FD.',
+        'pink-candy': 'Use hot pink #EC4899 and soft pink #FBCFE8.',
+        aurora: 'Use a restrained blend of teal, violet, and pink.',
+        sunset: 'Use orange #F97316 and coral #FB7185 with warm white text.',
+        ruby: 'Use ruby red #DC2626 and white accents.',
+        gold: 'Use gold #D4AF37 accents and refined highlights.',
+        'pure-white': 'Use crisp white surfaces, dark gray text, and one small accent color.',
+        mono: 'Use only black and white with strong contrast.',
+      };
+
+      scenes.addEventListener('click', async (event) => {
+        const button = event.target.closest('.copy-scene-prompt');
+        if (!button) return;
+        const index = Number(button.dataset.part);
+        const cues = parseSrtCues(srtText.value);
+        const groupedCues = getCueGroups(cues, Number(sceneCount.value));
+        const group = groupedCues[index - 1] || [];
+        if (!group.length) {
+          alert(`No subtitles are assigned to Part ${index}. Choose fewer scenes or add more SRT cues.`);
+          return;
+        }
+
+        const card = button.closest('.scene');
+        const style = card.querySelector('.visual-style').value;
+        const clearVideo = card.querySelector('.clear-video-style').value;
+        const colour = card.querySelector('.colour-palette').value;
+        const footageMode = card.querySelector('.footage-mode').value;
+        const firstCueIndex = groupedCues
+          .slice(0, index - 1)
+          .reduce((total, previous) => total + previous.length, 0);
+        const srtSegments = group.map((cue, cueIndex) =>
+          `${firstCueIndex + cueIndex + 1}\n${cue.start} --> ${cue.end}\n${cue.text}`,
+        ).join('\n\n');
+        const sceneStartSeconds = timestampToSeconds(group[0].start);
+        const sceneEndSeconds = timestampToSeconds(group[group.length - 1].end);
+        const sceneBrief = `
+
+SCENE-SPECIFIC BRIEF (this overrides any conflicting general visual-design guidance above)
+- Generate ONLY Part ${index}, named Part${index}, with duration export PART${index}_DURATION. This part covers subtitle cues ${firstCueIndex + 1}-${firstCueIndex + group.length} of ${cues.length}.
+- Set the scene duration to the span from ${group[0].start} through ${group[group.length - 1].end}, including any gaps between these cues. At 30 FPS, export a whole-frame integer by rounding the span in seconds times 30 to the nearest frame.
+- PART${index}_DURATION must use a fixed numeric expression, such as a number or multiplication of numeric literals. Do not reference variables or use dynamic calculations.
+- Use only these exact SRT segments, in order, and preserve every subtitle's wording:
+\`\`\`srt
+${srtSegments}
+\`\`\`
+- Selected visual style: ${style}. ${styleInstructions[style]}
+- Selected clear-video treatment: ${clearVideo}. ${clearVideoInstructions[clearVideo]}
+- Selected colour palette: ${colour}. ${colourInstructions[colour]}
+- Explain the subtitles' meaning through a cohesive, scene-specific visual concept. Synchronize each subtitle with its own SRT timing using its offset from the first cue's start; do not show every cue's text at once.
+${footageMode === 'video'
+  ? `- Use the original footage as the background: import {OffthreadVideo, staticFile} from 'remotion', then render <OffthreadVideo src={staticFile('video.mp4')} startFrom={Math.round(${sceneStartSeconds} * fps)} muted /> as a full-frame first child behind the subtitle/graphics. The scene must start at this part's first cue time, not at frame zero.
+- The main composition already plays the source video's audio. Keep OffthreadVideo muted, do not add another Audio element, and do not duplicate or mix the source audio.`
+  : '- Do not use OffthreadVideo or source-video footage; create the scene entirely from animation and graphics.'}
+- Implement a complete Remotion React TypeScript component using the technical requirements in the master prompt. Follow the selected footage/style instructions if they override its general SceneBackground guidance.
+- Return the entire working component in one code block and no other scenes.`;
+
+        try {
+          if (!masterPrompt) {
+            const response = await fetch('/api/master-prompt');
+            if (!response.ok) throw new Error('Unable to load the master prompt.');
+            masterPrompt = await response.text();
+          }
+          await navigator.clipboard.writeText(masterPrompt + sceneBrief);
+          button.textContent = 'Prompt copied!';
+          setTimeout(() => { button.textContent = 'Copy prompt'; }, 1800);
+        } catch (error) {
+          alert(`Could not copy the Part ${index} prompt: ${error.message}`);
+        }
+      });
+
+      async function poll(jobId) {
+        const interval = setInterval(async () => {
+          const response = await fetch(`/api/status/${jobId}`);
+          const job = await response.json();
+          const details = job.status === 'error' && job.details ? `\n\nDetails:\n${job.details}` : '';
+          status.textContent = `${job.status.toUpperCase()}\n${job.progress || ''}${job.error ? '\n' + job.error : ''}${details}`;
+          if (job.status === 'done') {
+            clearInterval(interval);
+            renderButton.disabled = false;
+            preview.src = `/output/video.mp4?job=${jobId}&v=${Date.now()}`;
+            preview.style.display = 'block';
+          } else if (job.status === 'error') {
+            clearInterval(interval);
+            renderButton.disabled = false;
+          }
+        }, 1200);
+      }
+
+      renderButton.addEventListener('click', async () => {
+        const video = document.getElementById('video').files[0];
+        if (!video) { alert('Choose a video file.'); return; }
+        const count = Number(sceneCount.value);
+        const form = new FormData();
+        form.append('video', video);
+        if (srtFile.files[0]) form.append('srt', srtFile.files[0]);
+        form.append('srtText', srtText.value);
+        form.append('sceneCount', String(count));
+        for (let index = 1; index <= count; index += 1) {
+          form.append(`scene${index}`, document.getElementById(`scene${index}`).value);
+        }
+        renderButton.disabled = true;
+        status.textContent = 'Saving files and starting render...';
+        preview.style.display = 'none';
+        try {
+          const dimensions = await videoMetadataPromise;
+          if (!dimensions) throw new Error('Could not read the selected video dimensions.');
+          const response = await fetch('/api/render', {method: 'POST', body: form});
+          const result = await response.json();
+          if (!response.ok) {
+            status.textContent = `ERROR\n${result.error || 'Unable to start render.'}`;
+            renderButton.disabled = false;
+            return;
+          }
+          await poll(result.jobId);
+        } catch (error) {
+          status.textContent = `ERROR\n${error.message}`;
+          renderButton.disabled = false;
+        }
+      });
+      // The visible choice buttons mirror hidden selects so prompt creation uses one source of truth.
+      function createChoiceButtons() {
+        scenes.querySelectorAll('.scene-options select').forEach((select) => {
+          const group = document.createElement('div');
+          group.className = 'choices';
+          group.setAttribute('role', 'group');
+          group.setAttribute('aria-label', select.labels[0].textContent);
+          Array.from(select.options).forEach((option) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = option.textContent;
+            button.dataset.value = option.value;
+            if (select.classList.contains('colour-palette') && option.value !== 'auto') {
+              button.className = 'swatch';
+              button.title = option.textContent;
+              button.setAttribute('aria-label', option.textContent);
+              button.textContent = '';
+            }
+            button.setAttribute('aria-pressed', String(option.selected));
+            button.addEventListener('click', () => {
+              select.value = option.value;
+              group.querySelectorAll('button').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+            });
+            group.appendChild(button);
+          });
+          select.after(group);
+        });
+      }
+      createChoiceButtons();
+      sceneCount.addEventListener('change', createChoiceButtons);
+    </script>
+  </body>
+</html>

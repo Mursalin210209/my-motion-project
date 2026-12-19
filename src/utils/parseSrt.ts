@@ -1,0 +1,3 @@
+import type {SubtitleCue} from '../types';
+const seconds=(v:string)=>{const m=v.trim().match(/^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/);if(!m)throw new Error('Invalid SRT timestamp: '+v);return Number(m[1])*3600+Number(m[2])*60+Number(m[3])+Number(m[4])/1000;};
+export const parseSrt=(srt:string):SubtitleCue[]=>srt.replace(/\r/g,'').trim().split(/\n\s*\n/).filter(Boolean).flatMap(block=>{const lines=block.split('\n').filter(Boolean);const i=lines.findIndex(x=>x.includes('-->'));if(i<0)return [];const [a,b]=lines[i].split('-->').map(x=>x.trim().split(/\s+/)[0]);const text=lines.slice(i+1).join(' ').replace(/<[^>]*>/g,'').trim();return text?[{start:seconds(a),end:seconds(b),text}]:[];});
